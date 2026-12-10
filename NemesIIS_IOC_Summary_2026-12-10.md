@@ -1,0 +1,257 @@
+# NemesIIS (CVE-2026-142748): Published Indicators of Compromise
+
+| | |
+|---|---|
+| Author | Christoph Gruber |
+| Date | 10 December 2026 |
+| Status | Consolidated from public vendor reporting, as of 10 December 2026, 16:00 UTC |
+| Classification | TLP:CLEAR (all content derived from public sources) |
+
+## 1. Summary
+
+Traceable indicators of compromise for NemesIIS exist and have been published independently by several vendors since 9 December 2026. The vulnerability is a pre-authentication code injection flaw in ASP.NET on .NET Framework, reachable through IIS with a single HTTP request (CVSS 3.1: 9.8, CWE-94).
+
+The published indicators fall into three reliability classes:
+
+1. **Request patterns and host artefacts** are stable across campaigns and are the best basis for hunting.
+2. **File hashes** identify specific payloads of individual actors and are reliable for those payloads only.
+3. **IP addresses, ports and domains** rotate quickly. Huntress deliberately omitted IP addresses for that reason, and Bitdefender advises searching a whole /24 range rather than single addresses.
+
+All network indicators in this document are defanged. Source keys in square brackets refer to section 10.
+
+## 2. Timeline
+
+| Date (2026) | Event | Source |
+|---|---|---|
+| 2 December | Flaw reported to Microsoft by Searchlight Cyber | [H] |
+| 8 December | Microsoft ships fixes; VulnCheck publishes a root-cause analysis with a basic proof of concept | [H] |
+| 8 December, 23:22 UTC | First exploitation attempts, initially from commercial attack surface scanners | [AW] |
+| 9 December, about 07:00 UTC | Broad exploitation begins after a working exploit request becomes public | [AW] |
+| 9 December | Searchlight Cyber publishes its full write-up | [H] |
+| 9 December | CISA adds the CVE to the Known Exploited Vulnerabilities catalogue, due date 12 December; UK NCSC confirms active exploitation | [Q] |
+| 9 December, 21:00 UTC | Huntress counts more than 1,579 affected servers in about 1,437 organisations | [H] |
+
+## 3. How to Read the Indicators
+
+A single indicator rarely proves compromise. TrustedSec separates three evidence levels, which should be kept apart in any incident record [TS]:
+
+| Level | Evidence | Meaning |
+|---|---|---|
+| Attempt | Suspicious request in IIS, HTTPERR, proxy or WAF logs | The server was targeted |
+| Compilation | `w3wp.exe` launching `vbc.exe`, new generated source under Temporary ASP.NET Files | The request reached the compiler |
+| Execution | Unexpected commands, verified output, correlated file or network activity | Attacker code ran |
+
+Two further points matter for triage:
+
+- Markers such as `NEMESIIS-RCE:` or `X-Marker: hackedhacked` originate partly from public proof-of-concept code and scanners. They show that execution was tested, not who tested it.
+- An in-process variant runs managed code inside `w3wp.exe` without spawning a shell. A missing `cmd.exe` child or a clean web root does not close an investigation [TS].
+
+## 4. Request Indicators (IIS, HTTPERR, Reverse Proxy, WAF)
+
+IIS logs spaces as `+`. Preserve the raw request next to any decoded form, and include HTTP.sys HTTPERR logs, because requests rejected before the application may appear only there [TS].
+
+| Indicator | Context | Source |
+|---|---|---|
+| Path begins with `/:",1)` using U+201D as the quotation mark; regex `^/:",1\)` | Start of every exploit request Huntress analysed | [H] |
+| `Shared[+\s]Sub[+\s]New.*HttpContext\.Current\.Response` | Injected Visual Basic initialiser visible in the logged path | [H], [BP] |
+| `Sub[+\s]R\(__ctrl\)[+\s]#Const[+\s]P=1[+\s]#EndIf` | Tail of the payload wrapper | [H] |
+| `(/\.\.\.){7,8}/Windows/WinSxS/[^/]*aspnet_webadmin_b03f5f7f11d50a3a[^/]*/default\.aspx` | Dot-segment traversal to the WebAdmin carrier page | [H] |
+| `%E2%80%9C`, `%E2%80%9D`, `%EF%BC%82` together with `%E2%80%A8` or `%E2%80%A9` | Encoded Unicode quotes combined with line separators | [TS], [BD] |
+| `/(X(A))/` cookieless token followed by a query after a `..` segment | Supporting signal only; a cookieless token alone is not malicious | [TS], [BD] |
+| Mapped physical path longer than about 259 characters, with runs of three or more dots | Length padding around the traversal | [TS], [BD] |
+| `#ExternalSource`, `#If`, `#Const` in the URL | Compiler directives; keywords alone are not sufficient | [TS] |
+| `WScript.Shell`, `StdOut.ReadAll` in the URL | Command execution and output capture inside the request | [BP] |
+| GET for `o_[a-z0-9]{6}\.txt` | Attacker reading back command output; implies a command ran | [H] |
+| Probe paths `nemesiis-probe.aspx`, `NonexistantProbe.aspx.js`, `Probe.ashx`, `iisstart.htm.js` | Exploit probes, not necessarily files on disk | [AW] |
+
+### Headers, markers and user agents
+
+| Indicator | Context | Source |
+|---|---|---|
+| `X-Marker: hackedhacked` | Validation header from the public demonstration | [AW], [TS], [BP] |
+| `X-NemesIIS` / `X-Nemesiis`, `X-VulTriggered` | Validation headers | [AW], [TS] |
+| `X-Cmd`, `X-C`, `X-NT` | Command or file-path input | [AW], [TS] |
+| `X-P`, `X-Rid`, `X-Proof`, `X-Whoami`, `X-Out` | Request and output markers | [AW] |
+| `NEMESIIS-RCE:`, `NEMESIIS-END` | Output markers in the response body or command line | [AW], [TS], [FE] |
+| `NEMESIIS-CMD-BEGIN`, `NEMESIIS-CMD-END`, `__NEMESIIS_DONE__` | Output markers | [FE], [BD] |
+| `NEMESIIS` + identifier + two-digit index, for example `NEMESIIShosak00` to `03` or `NEMESIISr1vuo00` | Delimiters in the machine key collection command | [BP], [AW], [FE] |
+| User agents `nemesiis-cve-2026-142748-poc`, `Nemesiis-Auditor/1.0`, `Mozilla/5.0 (NemesIIS)` | Tooling fingerprints; trivially spoofable | [P], [TS] |
+| User agent `Mozilla/5.0 (compatible; exposure-check)` with requests for `WebResource.axd`, `trace.axd` | Reconnaissance scanner, no injection | [TS] |
+
+## 5. Host Indicators
+
+### 5.1 Process behaviour
+
+| Indicator | Context | Source |
+|---|---|---|
+| `w3wp.exe` starting `cmd.exe`, `powershell.exe`, `whoami.exe`, `hostname.exe`, `nslookup.exe`, `sqlps.exe` or `certutil.exe` | Core post-exploitation pattern, running under an application pool identity (SID prefix `S-1-5-82-`) | [FE], [BD], [TS] |
+| `w3wp.exe` to `vbc.exe` (with `cvtres.exe`), `App_Web_*.vb` created by `w3wp.exe` | Compilation stage; correlate with requests and commands | [AW], [BD], [TS] |
+| `"C:\Windows\System32\cmd.exe" /c <command> > C:\Windows\TEMP\o_<6 chars>.txt 2>&1` | Loader command line under `w3wp.exe` | [H] |
+| `whoami&echo RCE:&set /a <8 digits>-1` | Execution test, variant A | [FE], [H] |
+| `echo HG<8 hex>` followed by `&& whoami` | Execution test, variant B | [FE] |
+| `powershell -NoP -NonI -Exec Bypass -EncodedCommand` under `w3wp.exe` | Writable-directory probe, variant C | [FE] |
+| `iex(irm('http:{0}{0} ... '-f[char]47))` | Remote script execution, variant D | [FE] |
+| `-NoProf -NonInterac -OutPutFormat Text -Encod`, Base64 prefix `PAAjACAAVgBhAGwAaQBkAGEAdABlACAAYwBsAHUAcwB0AGUAcgAg` | Mass-campaign stager leading to Cobalt Strike | [BD] |
+| `findstr /si /i /m "connectionString AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY machineKey EncryptionKey DecryptionKey DATABASE_URL" C:\inetpub\wwwroot\*` | Secret search | [H], [FE] |
+| `findstr` for `machineKey` in the .NET Framework Config directories, `reg query HKLM\SOFTWARE\Microsoft\ASP.NET\4.0.30319.0\AutoGenKeys`, `whoami /user` | Machine key collection | [BP], [FE] |
+| `type` of `applicationHost.config`, `administration.config`, `redirection.config` or `metabase.xml` under `w3wp.exe` | Configuration harvest | [FE] |
+| `curl.exe` to `169.254.169.254` or `metadata.google.internal` under `w3wp.exe` | Cloud metadata query | [FE] |
+| `certutil.exe` with `-decode` or `-urlcache` under `w3wp.exe`; repeated `echo` piped to `set /p=` with long Base64 strings | Web shell upload in pieces | [FE] |
+| `netsh wlan show profiles` under `w3wp.exe` | Wi-Fi profile enumeration | [FE] |
+| `werfault.exe` with outbound web connections and no crash; `svchost.exe -k wksvc` with an unexpected parent | Cobalt Strike beacon injection targets | [BD] |
+| Named pipe ending in `\pipe\spoolss` with a 32-hex-character prefix | Print spooler escalation to SYSTEM | [BD] |
+
+### 5.2 Files and paths
+
+| Indicator | Context | Source |
+|---|---|---|
+| `C:\Windows\TEMP\o_[a-z0-9]{6}.txt` | Command output file | [H], [AW], [BP], [BD] |
+| Files named `o` and `e` in the application pool identity's temp directory | Captured stdout and stderr; weak on its own | [FE], [TS] |
+| `C:\Windows\Temp\KB<digits>.tmp` | Output of `whoami` | [H] |
+| `nmx_<8 hex>.txt`, `o.txt`, `n1407d89c.txt`, files starting with `hdbnljaf` in `C:\Windows\Temp` | Output files | [FE], [AW] |
+| `zz_probe.txt`, written and deleted under `C:\inetpub\wwwroot` | Writable-directory probe | [FE] |
+| `C:\inetpub\wwwroot\ant.aspx` | AntSword-compatible web shell | [AW] |
+| `C:\inetpub\wwwroot\w<8 hex>.aspx`, `resp1a2b3.aspx`, `nms_k7p.aspx` | Web shell write targets | [FE], [AW] |
+| `s.b64` in the temp directory | Web shell staging before `certutil -decode` | [FE] |
+| `C:\Windows\Temp\svchost.exe` (run with `--bypass`), `%TEMP%\mjPPoTab\svchost.exe`, `%TEMP%\wiLpaAn7\svchost.exe` | Masqueraded second stage (TDGate, mining relay) | [H], [AW], [FE] |
+| `C:\Windows\Temp\.X83d322-u` | Artefact after `svchost.exe` execution | [AW] |
+| `nm-helper.exe` | XMRig-associated miner | [H] |
+| `C:\Windows\Temp\gp.exe` (`GodPotato-NET4.exe`) | Privilege escalation tool | [H] |
+| `C:\ProgramData\pwsh.exe`, `C:\ProgramData\b.bat`, `C:\ProgramData\netsvc\config.json` | Atypical PowerShell binary, batch file and configuration | [AW] |
+| `iis2.exe` / `FinalNimAgent.exe` | Renamed Nim-based agent | [AW], [FE] |
+| `C:\Windows\Temp\svc.exe`, `C:\Windows\Temp\p.ps1`, `install.ps1`, `C:\Users\Public\AGHelper_x64.exe` | Further payloads and loaders | [FE], [H] |
+| `C:\ProgramData\winsvc.exe`, `%APPDATA%\Microsoft\EdgeUpdate\winsvc.exe`, `v8agent.exe` | FleetAgent V8 deployment | [FE], [BP] |
+| `zoom.exe` with `WINMM.dll` in a `W<random number>` folder under the temp directory; `config_oegzvp.tmp` | DLL sideloading chain | [FE], [BP] |
+| `svchost.` + 5 random characters in `C:\Windows\System32` | Mallox ransomware executable | [BD] |
+| `C:\inetpub\wwwroot\r399db.txt` | Staged SQL and application discovery output | [AW] |
+
+### 5.3 Persistence and accounts
+
+| Indicator | Context | Source |
+|---|---|---|
+| Run key value `WinComponent` (HKCU and HKLM), `WinUpdateE7RH` | Registry persistence | [FE], [BP] |
+| Scheduled tasks `WinComponent`, `WinUpdate`, `WinWatchdog` (observed with random suffixes, for example `WinUpdateZUJS3`, `WinComponentJVHZF`) | Task persistence | [FE], [BP] |
+| `C:\ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp\WinComponent.lnk` | Startup persistence | [FE] |
+| Local account matching `svc_iis*` | Reported backdoor account; hunting pattern | [AW] |
+| Mutex `Global\pdbehhhxzp` | FleetAgent V8 single-instance mutex | [BP] |
+| Configuration switches `Switch.System.CodeDom.Compiler.DoNotSanitizeCodeDomPragmaFileName`, `Switch.System.Web.UseLegacySuspiciousPhysicalPathCheck`, `aspnet:UseLegacySuspiciousPhysicalPathCheck` | Compatibility overrides that re-open the flaw if enabled | [TS] |
+
+## 6. Network Indicators
+
+### 6.1 Payload delivery and command and control
+
+| Indicator | Role | Source |
+|---|---|---|
+| 149.104.111[.]71 (paths `/x`, `/nw.exe`, `/hit?h=<computer>&u=<user>`; port 8090 reported) | Payload delivery and victim reporting, variant D | [AW], [FE] |
+| 180.71.194[.]241:4999 and :5999 (path `/s`) | Batch file hosting | [AW] |
+| 134.255.225[.]217:8082 (`/get/9BA1ySBQj8/sb.bat`, `/get/IQUdpHFmpA/tesst.json`) | Batch and configuration hosting | [AW] |
+| 132.243.175[.]158:8008 (`/FinalNimAgent.exe`) | Executable hosting | [AW], [FE] |
+| kaquanhao.oss-cn-hongkong.aliyuncs[.]com (`/svchost.exe`) | NukeRAT download host | [H], [AW] |
+| 888317[.]xyz | TDGate command and control (resolves to shared CDN space) | [BP], [AW] |
+| td-pool-01.f1push-eino.workers[.]dev (paths `/Q1fc8a9OCb7AsC6f/wsTunnel`, `/Q1fc8a9OCb7AsC6f/poolGate`) | TDGate bootstrap on Cloudflare Workers | [BP], [FE] |
+| gulf.moneroocean[.]stream:443 | Mining pool embedded in `nw.exe` | [FE] |
+| 179.43.175[.]22, 179.43.175.22.nip[.]io (`/dl/avkiller_2d.zip`, `/dl/v8agent.exe`, `wss://.../agent`) | FleetAgent V8 distribution and command and control | [FE], [BP] |
+| 45.248.9[.]172:8518 (`/image/tools/cve.exe`) | Payload source | [FE] |
+| 45.86.68[.]64 (`/1.ps1`) | Script download | [FE] |
+| 129.226.91[.]205:8081 | PowerShell reverse shell, seen on a domain controller | [H] |
+| 38.102.85[.]181 | Invoke-ConPtyShell host | [H] |
+| 45.39.198[.]18, c05.45-39-198-18.sslip[.]io | Source and command and control for `install.ps1` | [H] |
+| 38.33.137[.]0/24, including .165 (ports 3083, 3085, 30838, 30853) and .163 (port 3083); also port 21053 | Stager infrastructure of the Cobalt Strike campaign; addresses and ports rotate | [BD] |
+| Beacon polling paths under `/Swagger/`, outdated Firefox 3.6 user agent, outbound TCP 4999 from PowerShell | Cobalt Strike beacon traffic | [BD] |
+| 186.190.215[.]154 | Reported as suspicious; role not established | [AW] |
+
+### 6.2 Abused legitimate services
+
+These are suitable for hunting in connection with `w3wp.exe` child processes, not for blanket blocking.
+
+| Indicator | Use | Source |
+|---|---|---|
+| webhook[.]site | Reconnaissance and exfiltration | [AW] |
+| ntfy[.]sh | Chunked POST exfiltration | [AW] |
+| filebin[.]net/nemesiis2026/ (`*.ps1`), fetched with user agent `curl/8.5.0` | Script hosting | [FE] |
+
+### 6.3 Exploitation source addresses
+
+Published by Blackpoint Cyber as sources of exploitation attempts [BP]. Many are in hosting provider ranges and will age quickly.
+
+```
+23.95.230[.]28      23.154.136[.]177    23.157.88[.]31      38.91.106[.]5
+38.99.82[.]151      38.107.226[.]234    38.114.123[.]5      38.143.66[.]60
+64.227.158[.]5      67.220.72[.]79      67.220.73[.]34      67.220.85[.]202
+134.209.196[.]5     134.209.214[.]41    137.184.195[.]44    138.197.154[.]169
+159.65.90[.]60      162.243.114[.]228   169.197.142[.]15    178.62.196[.]82
+178.128.46[.]165    180.102.245[.]171   203.55.81[.]2       211.167.32[.]172
+211.167.38[.]218    211.167.38[.]226    211.167.49[.]15     211.167.49[.]80
+216.36.117[.]81
+```
+
+Additional addresses appear in a hunting query aggregated by ThreatDefence [TD]. The original attribution of these could not be verified for this document:
+
+```
+23.166.88[.]28      23.166.88[.]129     23.166.88[.]228     38.75.137[.]171
+38.91.106[.]108     38.91.107[.]112     38.114.120[.]119    67.220.7[.]79
+68.164.5[.]119      68.168.29[.]21      68.168.29[.]23
+```
+
+## 7. Malware and File Hashes (SHA-256)
+
+| Hash | File | Family and context | Source |
+|---|---|---|---|
+| `f004643fe2538eae4051661e0a567498d46c81c934bf0e0a8ea2ed454e39cc41` | `nw.exe`, dropped as `svchost.exe` | TDGate, Rust-based remote access and tunnelling implant | [BP], [FE], [AW] |
+| `92e0ef107b8f1091b57d552075417d246cb2ece5abef48c85da58d63c4bb7bbd` | Loader script | Variant D downloader | [FE] |
+| `848b00a1917641c94c516f7df6f76cd15430067227fdcb8dbefb75645c8f2259` | `cve.exe` | Payload from 45.248.9[.]172 | [FE] |
+| `958313a5d79f9746dfc993f86b27f14a5b1afde8828c4ce6b1a250317eb2a93e` | `v8agent.exe` / `winsvc.exe` | FleetAgent V8 (Go module `fleetagentv8`) | [BP] |
+| `f7ad94dd80c54168eb486024dd143143543c0e930e4d6789d37b49c3d4088579` | `avkiller_2d.zip` | Deployment archive with suspected defence evasion tooling | [BP] |
+| `64e12790ce9c2034a88f5ab07bbce5ff7f44a0709e06b908a52df239b0ab8cdb` | `WINMM.dll` | Sideloaded loader | [BP], [FE] |
+| `a976f0d51770b827dc18a34203d5553d09c95834183e8a614b648ce5f8963e01` | `config_oegzvp.tmp` | Protected payload read by the loader | [BP], [FE] |
+| `9783cdd475c54ec21a035b5035c80329fa14be830c71c7c133de06ed98ad86d8` | `zoom.exe` | Legitimately signed Zoom binary abused for sideloading. Do not block by hash; alert on execution from a temp staging folder | [FE] |
+
+Further TDGate artefacts: cache file `.dsync_rs.cache`, markers `__TD_DRIVES__`, `@@TDHOST@@`, `@@TDBOOT@@`, protocol identifier `td-enc-v1`, internal hostnames `td-gate.local` and `td-tun.local` [BP].
+
+Observed follow-on activity across sources: machine key and secret theft, cryptomining (XMRig, MoneroOcean), remote access tools (TDGate, NukeRAT, FleetAgent V8, a Nim-based agent), Cobalt Strike, privilege escalation with GodPotato and a print spooler technique, and attempted Mallox ransomware deployment [H], [FE], [BP], [BD].
+
+## 8. Affected and Fixed Versions
+
+Affected: .NET Framework 3.5 and 4.6.2 to 4.8.1 on Windows Server 2016 to 2025 and a range of Windows 10 and 11 releases. Searchlight also identified Windows Server 2012 and 2012 R2 as vulnerable; Microsoft's guidance lists no update for these. Not affected: ASP.NET Core, .NET 5 and later, Azure App Service on Linux [AW], [FE].
+
+| Framework line | Fixed build |
+|---|---|
+| .NET Framework 3.5 | 2.0.50727.8990, 2.0.50727.9077 or 2.0.50727.9192, depending on the Windows release |
+| .NET Framework 4.6.2 to 4.7.2 | 4.7.4152.0 |
+| .NET Framework 4.8 | 4.8.4813.0 |
+| .NET Framework 4.8.1 | 4.8.9366.0 |
+
+Source: [AW], based on Microsoft's CVE record. Verify against the live MSRC advisory before relying on these values.
+
+## 9. Recommended Use
+
+1. **Patch and restart the whole server.** Worker processes keep vulnerable code loaded until restarted. Verify the `System.Web.dll` ProductVersion under `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\` rather than the installed-updates list [BD].
+2. **Hunt from 8 December 2026 onward** on every IIS server that was reachable and unpatched. Start with `w3wp.exe` child processes and the request patterns in section 4, then pivot to files, persistence and network indicators.
+3. **Treat confirmed execution as compromise.** Preserve logs, generated assemblies and suspicious files before reboot or clean-up [TS].
+4. **Rotate secrets** readable by the application pool identity: ASP.NET machine keys, connection strings, service credentials and cloud keys. Patching does not invalidate stolen machine keys, which permit forged ViewState payloads afterwards [AW], [TS].
+5. **Check the compatibility switches** in section 5.3; enabled values warrant investigation [TS].
+6. **Do not rely on IP blocking.** Use the network indicators for retrospective searches in firewall and proxy logs.
+
+## 10. Sources
+
+| Key | Source | URL |
+|---|---|---|
+| [H] | Huntress, "Exploitation of NemesIIS (CVE-2026-142748) Targets IIS Servers Running ASP.NET" | https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet |
+| [AW] | Arctic Wolf, "NemesIIS (CVE-2026-142748), Unauthenticated Remote Code Execution in ASP.NET on .NET Framework, Exploited Within Hours of Disclosure" | https://arcticwolf.com/resources/blog/nemesiis-cve-2026-142748-unauthenticated-remote-code-execution-in-asp-net-on-net-framework-exploited/ |
+| [FE] | Field Effect, "Mass exploitation of NemesIIS (CVE-2026-142748) against IIS servers" | https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748 |
+| [BP] | Blackpoint Cyber, "NemesIIS: Exploitation Attempts and ASP.NET Machine Key Targeting" | https://blackpointcyber.com/blog/nemesiis-exploitation-attempts-and-asp-net-machine-key-target/ |
+| [BD] | Bitdefender, "Technical Advisory: NemesIIS Pre-Authentication RCE in IIS and ASP.NET Framework (CVE-2026-142748)" and IOC file | https://www.bitdefender.com/en-us/blog/businessinsights/technical-advisory-nemesiis-rce-in-iis-and-aspnet-framework-cve-2026-142748 and https://github.com/bitdefender/malware-ioc/blob/master/2026_12-nemesiis-iocs.csv |
+| [TS] | TrustedSec, "NemesIIS: CVE-2026-142748, Detection, and Response" | https://trustedsec.com/blog/nemesiis-detection-and-response |
+| [Q] | Qualys, "NemesIIS (CVE-2026-142748): Find and Fix Exploited ASP.NET Servers Now" | https://blog.qualys.com/vulnerabilities-threat-research/2026/12/09/nemesiis-cve-2026-142748-find-and-fix-exploited-asp-net-servers-now |
+| [P] | Previdian, "NemesIIS (CVE-2026-142748): What We Know So Far" | https://blog.previdian.com/nemesiis-cve-2026-142748-what-we-know-so-far/ |
+| [TD] | ThreatDefence, "NemesIIS CVE-2026-142748: IIS RCE Patching and Hunting" | https://threatdefence.com/article/nemesiis-cve-2026-142748-iis-aspnet-rce-patching-hunting |
+
+Referenced but not reviewed directly for this document: the Searchlight Cyber write-up (https://www.slcyber.io/research/nemesiis-writeup) and a repository of lab-observed indicators (https://github.com/soufianetahiri/iis2bleed-nemesiis-iocs).
+
+## 11. Limitations
+
+- The Bitdefender IOC file has 49 lines; only the entries visible in a search excerpt are included here (section 6.1). The complete file should be pulled directly from the repository.
+- The ThreatDefence page could not be retrieved in full; the addresses in section 6.3 come from a search excerpt of its hunting query.
+- Vendor posts are being updated several times a day. Sources written on 8 and 9 December that state "no indicators" or "not exploited" are superseded.
+- Sophos indicators are included only as relayed by Field Effect.
+- Event IDs are not given by the sources, with one exception: Huntress describes a 4663 event showing `w3wp.exe` reading the dormant WinSxS carrier as evidence that a request reached a relevant part of the chain.
