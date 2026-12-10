@@ -4,7 +4,7 @@
 |---|---|
 | Author | Christoph Gruber |
 | First published | 10 December 2026 |
-| Last updated | 10 December 2026, 16:00 UTC |
+| Last updated | 10 December 2026, 16:41 UTC |
 | Status | Living document, consolidated from public vendor reporting and reviewed hourly by an automated task; see the change log in section 12 |
 | Classification | TLP:CLEAR (all content derived from public sources) |
 | Licence | Apache License 2.0 |
@@ -32,6 +32,7 @@ All network indicators in this document are defanged. Source keys in square brac
 | 9 December | Searchlight Cyber publishes its full write-up | [H] |
 | 9 December | CISA adds the CVE to the Known Exploited Vulnerabilities catalogue, due date 12 December; UK NCSC confirms active exploitation | [Q] |
 | 9 December, 21:00 UTC | Huntress counts more than 1,579 affected servers in about 1,437 organisations | [H] |
+| 10 December, 14:34 UTC | Huntress counts about 3,004 affected servers in about 2,724 organisations and reports keyed web shells and fileless loaders | [H] |
 
 ## 3. How to Read the Indicators
 
@@ -65,6 +66,7 @@ IIS logs spaces as `+`. Preserve the raw request next to any decoded form, and i
 | `WScript.Shell`, `StdOut.ReadAll` in the URL | Command execution and output capture inside the request | [BP] |
 | GET for `o_[a-z0-9]{6}\.txt` | Attacker reading back command output; implies a command ran | [H] |
 | Probe paths `nemesiis-probe.aspx`, `NonexistantProbe.aspx.js`, `Probe.ashx`, `iisstart.htm.js` | Exploit probes, not necessarily files on disk | [AW] |
+| Requests without a User-Agent header; padding-only paths of 250 to 298 characters | Scanner and exploit request traits | [H] |
 
 ### Headers, markers and user agents
 
@@ -101,6 +103,7 @@ IIS logs spaces as `+`. Preserve the raw request next to any decoded form, and i
 | `certutil.exe` with `-decode` or `-urlcache` under `w3wp.exe`; repeated `echo` piped to `set /p=` with long Base64 strings | Web shell upload in pieces | [FE] |
 | `netsh wlan show profiles` under `w3wp.exe` | Wi-Fi profile enumeration | [FE] |
 | `werfault.exe` with outbound web connections and no crash; `svchost.exe -k wksvc` with an unexpected parent | Cobalt Strike beacon injection targets | [BD] |
+| Defender exclusion for `C:\ProgramData\netsvc`; commands stopping competing miners and restarting `netsvc.exe` | Miner installation under `w3wp.exe` | [H] |
 | Named pipe ending in `\pipe\spoolss` with a 32-hex-character prefix | Print spooler escalation to SYSTEM | [BD] |
 
 ### 5.2 Files and paths
@@ -126,6 +129,12 @@ IIS logs spaces as `+`. Preserve the raw request next to any decoded form, and i
 | `zoom.exe` with `WINMM.dll` in a `W<random number>` folder under the temp directory; `config_oegzvp.tmp` | DLL sideloading chain | [FE], [BP] |
 | `svchost.` + 5 random characters in `C:\Windows\System32` | Mallox ransomware executable | [BD] |
 | `C:\inetpub\wwwroot\r399db.txt` | Staged SQL and application discovery output | [AW] |
+| `m15.dll` | Small .NET DLL targeting RD gateways to steal the machine key | [H] |
+| `C:\ProgramData\netsvc`, `netsvc.exe` | Monero miner location and binary | [H] |
+| `%TEMP%\EdgeComponentStaging\` | Embedded Python 3.11.7 location; a randomly named script is run via `pythonw` | [H] |
+| `%Startup%\MicrosoftEdgeUpdate.cmd`, `<8 hex>_svc.cmd` | Startup and service script artefacts | [H] |
+| `_vti_<6 hex>.aspx` in `aspnet_client`, `system_web`, `Config` or `App_Start` | Keyed web shells used for persistence | [H] |
+| `C:\Users\Public\nvm.exe`, `Travel.dll` | Dropper (downloaded disguised as band.png) and in-memory Cobalt Strike beacon DLL | [BD] |
 
 ### 5.3 Persistence and accounts
 
@@ -137,6 +146,7 @@ IIS logs spaces as `+`. Preserve the raw request next to any decoded form, and i
 | Local account matching `svc_iis*` | Reported backdoor account; hunting pattern | [AW] |
 | Mutex `Global\pdbehhhxzp` | FleetAgent V8 single-instance mutex | [BP] |
 | Configuration switches `Switch.System.CodeDom.Compiler.DoNotSanitizeCodeDomPragmaFileName`, `Switch.System.Web.UseLegacySuspiciousPhysicalPathCheck`, `aspnet:UseLegacySuspiciousPhysicalPathCheck` | Compatibility overrides that re-open the flaw if enabled | [TS] |
+| Scheduled task `MicrosoftEdgeUpdateTask<4 hex>` | Task persistence masquerading as the Edge updater | [H] |
 
 ## 6. Network Indicators
 
@@ -144,13 +154,13 @@ IIS logs spaces as `+`. Preserve the raw request next to any decoded form, and i
 
 | Indicator | Role | Source |
 |---|---|---|
-| 149.104.111[.]71 (paths `/x`, `/nw.exe`, `/hit?h=<computer>&u=<user>`; port 8090 reported) | Payload delivery and victim reporting, variant D | [AW], [FE] |
-| 180.71.194[.]241:4999 and :5999 (path `/s`) | Batch file hosting | [AW] |
-| 134.255.225[.]217:8082 (`/get/9BA1ySBQj8/sb.bat`, `/get/IQUdpHFmpA/tesst.json`) | Batch and configuration hosting | [AW] |
-| 132.243.175[.]158:8008 (`/FinalNimAgent.exe`) | Executable hosting | [AW], [FE] |
+| 149.104.111[.]71 (paths `/x`, `/nw.exe`, `/hit?h=<computer>&u=<user>`; port 8090 reported) | Payload delivery and victim reporting, variant D | [AW], [FE], [H] |
+| 180.71.194[.]241:4999 and :5999 (path `/s`) | Batch file hosting | [AW], [H] |
+| 134.255.225[.]217:8082 (`/get/9BA1ySBQj8/sb.bat`, `/get/IQUdpHFmpA/tesst.json`) | Batch and configuration hosting | [AW], [H] |
+| 132.243.175[.]158:8008 (`/FinalNimAgent.exe`) | Executable hosting | [AW], [FE], [H] |
 | kaquanhao.oss-cn-hongkong.aliyuncs[.]com (`/svchost.exe`) | NukeRAT download host | [H], [AW] |
 | 888317[.]xyz | TDGate command and control (resolves to shared CDN space) | [BP], [AW] |
-| td-pool-01.f1push-eino.workers[.]dev (paths `/Q1fc8a9OCb7AsC6f/wsTunnel`, `/Q1fc8a9OCb7AsC6f/poolGate`) | TDGate bootstrap on Cloudflare Workers | [BP], [FE] |
+| td-pool-01.f1push-eino.workers[.]dev (paths `/Q1fc8a9OCb7AsC6f/wsTunnel`, `/Q1fc8a9OCb7AsC6f/poolGate`) | TDGate bootstrap on Cloudflare Workers | [BP], [FE], [H] |
 | gulf.moneroocean[.]stream:443 | Mining pool embedded in `nw.exe` | [FE] |
 | 179.43.175[.]22, 179.43.175.22.nip[.]io (`/dl/avkiller_2d.zip`, `/dl/v8agent.exe`, `wss://.../agent`) | FleetAgent V8 distribution and command and control | [FE], [BP] |
 | 45.248.9[.]172:8518 (`/image/tools/cve.exe`) | Payload source | [FE] |
@@ -161,6 +171,17 @@ IIS logs spaces as `+`. Preserve the raw request next to any decoded form, and i
 | 38.33.137[.]0/24, including .165 (ports 3083, 3085, 30838, 30853) and .163 (port 3083); also port 21053 | Stager infrastructure of the Cobalt Strike campaign; addresses and ports rotate | [BD] |
 | Beacon polling paths under `/Swagger/`, outdated Firefox 3.6 user agent, outbound TCP 4999 from PowerShell | Cobalt Strike beacon traffic | [BD] |
 | 186.190.215[.]154 | Reported as suspicious; role not established | [AW] |
+| 149.56.17[.]168:8384 (`/t/<64 hex>/Administrator_svc.ps1`, `/t/<64 hex>/EfsRuntime.cs.gz`, `/t/<64 hex>/recovery-stage.ps1`) | Script and archive hosting | [H] |
+| 38.242.137[.]130:7000 (`/get/J4I2BWp1pD/netsrv.exe`) | Miner hosting | [H] |
+| 59.96.60[.]100:6767 (`/f`) | Batch file hosting | [H] |
+| 104.243.43[.]115:443 | Private cryptominer pool | [H] |
+| hxxps://un[.]info[.]np/users/app_protected_files/af8edbbd-f352-4266-b02d-8c58c5c2206b/profile/20261294730111.aspx | Host of an ASPX web shell | [H] |
+| 134.255.225[.]217:8082 (`/get/uicaNWXeUJ/netsrv.exe`) | Miner hosting | [H] |
+| 38.33.129[.]162, 38.33.135[.]99 | Stager and beacon servers seen in SQL Server (non-IIS) activity with the same loader | [BD] |
+| `/Wmdrb` on the stager hosts | Stager script path | [BD] |
+| 212.83.162[.]37 | Source of `nvm.exe` | [BD] |
+| 149.71.98[.]81 | Scanner source sending NemesIIS check requests | [BD] |
+| 177.72.161[.]228:443 | Source of hands-on follow-on activity after scanning | [BD] |
 
 ### 6.2 Abused legitimate services
 
@@ -200,13 +221,27 @@ Additional addresses appear in a hunting query aggregated by ThreatDefence [TD].
 | Hash | File | Family and context | Source |
 |---|---|---|---|
 | `f004643fe2538eae4051661e0a567498d46c81c934bf0e0a8ea2ed454e39cc41` | `nw.exe`, dropped as `svchost.exe` | TDGate, Rust-based remote access and tunnelling implant | [BP], [FE], [AW] |
-| `92e0ef107b8f1091b57d552075417d246cb2ece5abef48c85da58d63c4bb7bbd` | Loader script | Variant D downloader | [FE] |
+| `92e0ef107b8f1091b57d552075417d246cb2ece5abef48c85da58d63c4bb7bbd` | Loader script | Variant D downloader | [FE], [H] |
 | `848b00a1917641c94c516f7df6f76cd15430067227fdcb8dbefb75645c8f2259` | `cve.exe` | Payload from 45.248.9[.]172 | [FE] |
 | `958313a5d79f9746dfc993f86b27f14a5b1afde8828c4ce6b1a250317eb2a93e` | `v8agent.exe` / `winsvc.exe` | FleetAgent V8 (Go module `fleetagentv8`) | [BP] |
 | `f7ad94dd80c54168eb486024dd143143543c0e930e4d6789d37b49c3d4088579` | `avkiller_2d.zip` | Deployment archive with suspected defence evasion tooling | [BP] |
 | `64e12790ce9c2034a88f5ab07bbce5ff7f44a0709e06b908a52df239b0ab8cdb` | `WINMM.dll` | Sideloaded loader | [BP], [FE] |
 | `a976f0d51770b827dc18a34203d5553d09c95834183e8a614b648ce5f8963e01` | `config_oegzvp.tmp` | Protected payload read by the loader | [BP], [FE] |
 | `9783cdd475c54ec21a035b5035c80329fa14be830c71c7c133de06ed98ad86d8` | `zoom.exe` | Legitimately signed Zoom binary abused for sideloading. Do not block by hash; alert on execution from a temp staging folder | [FE] |
+| `1a7e72ba208a6bf250530ff5b7796fda7aa23fb7db9ddcde0f894675b48529c0` | `recovery-stage.ps1` | Script from the 149.56.17[.]168 host | [H] |
+| `1e2d3265e4b6eb47f79a5b0aa7c81e809aece78f302b328054dce44be4e11e96` | `Administrator_svc.ps1` | Script from the 149.56.17[.]168 host | [H] |
+| `3759c83512fb5e5012177285393a5ddcc3b221ca426373da997d5dd7dc029adb` | Batch script `f` | Installs the netsrv miner and `tesst.json` configuration | [H] |
+| `5ca0e85ccae777ee3e0ffcf3588bc7fe03229753f4e9e49331426ef7a28c1257` | Payload on the Alibaba Cloud object storage host | NukeRAT download | [H] |
+| `904f2ba6d5a4d7d1987170f87d21b6d8c2cb32dc17bb2a3576e168ea2fd6dbb9` | `EfsRuntime.cs.gz` | Compressed source payload | [H] |
+| `90a17fd47fe1042cd86ae32fba8d9a5ccdef6162578d9c384fe534112700fb64` | `Invoke-ConPtyShell.ps1` | Public reverse shell tool; hash of the public file | [H] |
+| `99d8cac47b4375cc521d625fdbb3ef80dd735fb0b698c79b5d43dac1fb974820` | ASPX web shell | Older web shell | [H] |
+| `9a8e9d587b570d4074f1c8317b163aa8d0c566efd88f294d9d85bc7776352a28` | `godpotato-net4.exe` | GodPotato privilege escalation tool | [H] |
+| `9b37d451a5ff56a337a5398713326e98b07f70c672e3a1fd642dfc68a016d97b` | `agent-windows-stable` | Rust miner dropper | [H] |
+| `a50d9954c0a50e5804065a8165b18571048160200249766bfa2f75d03c8cb6d0` | `svchost.exe` | Malicious masqueraded binary | [H] |
+| `7ae476e5512cfc5a1b8e43047ffd4e9d04b0e5d4ba80db5e1c0f3c99f655ebfe` | `FinalNimAgent.exe` | Nim-based agent | [H] |
+| `0d3f761873a729132988c52770e8aa379724e582bf37fc917c07e05bed1a7fa3` | `tesst.json` | Miner configuration | [H] |
+| `30f1d6969e87afd2412be26dcd1bf2327345a76f718c40bddd5691f6123d28a2` | `netsrv.exe` | Miner from 134.255.225[.]217 | [H] |
+| `29034afdc04c9ba19b0c14c4f62ac3adecebd161366f4dcb511f170b47bc4faa` | `netsrv.exe` | Miner from 38.242.137[.]130 | [H] |
 
 Further TDGate artefacts: cache file `.dsync_rs.cache`, markers `__TD_DRIVES__`, `@@TDHOST@@`, `@@TDBOOT@@`, protocol identifier `td-enc-v1`, internal hostnames `td-gate.local` and `td-tun.local` [BP].
 
@@ -224,6 +259,7 @@ Affected: .NET Framework 3.5 and 4.6.2 to 4.8.1 on Windows Server 2016 to 2025 a
 | .NET Framework 4.8.1 | 4.8.9366.0 |
 
 Source: [AW], based on Microsoft's CVE record. Verify against the live MSRC advisory before relying on these values.
+Huntress also notes a separate http.sys flaw, CVE-2026-145705 (iis2bleed), which leaks machine keys and has its own patch [H].
 
 ## 9. Recommended Use
 
@@ -252,7 +288,7 @@ Referenced but not reviewed directly for this document: the Searchlight Cyber wr
 
 ## 11. Limitations
 
-- The Bitdefender IOC file has 49 lines; only the entries visible in a search excerpt are included here (section 6.1). The complete file should be pulled directly from the repository.
+- The Bitdefender IOC file has 49 lines; the hosts and file names in sections 5.2 and 6.1 were taken from it, but the Mallox MD5 and SHA-256 values could not be extracted. Pull the complete file directly from the repository.
 - The ThreatDefence page could not be retrieved in full; the addresses in section 6.3 come from a search excerpt of its hunting query.
 - Vendor posts are being updated several times a day. Sources written on 8 and 9 December that state "no indicators" or "not exploited" are superseded.
 - Sophos indicators are included only as relayed by Field Effect.
@@ -265,5 +301,6 @@ Newest entry first. Times in UTC.
 
 | Date and time | Change |
 |---|---|
+| 2026-12-10 16:41 | Added Huntress update 4 indicators (14 hashes, hosting addresses, files, persistence, victim count) and further Bitdefender hosts and file names; confirmed existing hosts [H], [BD] |
 | 2026-12-10 16:22 | Document renamed to a stable file name, licence added, change log introduced |
 | 2026-12-10 16:00 | Initial version |
