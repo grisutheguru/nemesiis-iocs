@@ -4,7 +4,7 @@
 |---|---|
 | Author | Christoph Gruber |
 | First published | 10 December 2026 |
-| Last updated | 10 December 2026, 18:24 UTC |
+| Last updated | 10 December 2026, 20:25 UTC |
 | Status | Living document, consolidated from public vendor reporting and reviewed hourly by an automated task; see the change log in section 12 |
 | Classification | TLP:CLEAR (all content derived from public sources) |
 | Licence | Apache License 2.0 |
@@ -184,7 +184,7 @@ IIS logs spaces as `+`. Preserve the raw request next to any decoded form, and i
 | gulf.moneroocean[.]stream:443 | Mining pool embedded in `nw.exe` | [FE] |
 | 179.43.175[.]22, 179.43.175.22.nip[.]io (`/dl/avkiller_2d.zip`, `/dl/v8agent.exe`, `wss://.../agent`) | FleetAgent V8 distribution and command and control | [FE], [BP] |
 | 45.248.9[.]172:8518 (`/image/tools/cve.exe`) | Payload source | [FE] |
-| 45.86.68[.]64 (`/1.ps1`) | Script download | [FE] |
+| 45.86.68[.]64 (`/1.ps1`) | Script download | [FE], [BP] |
 | 129.226.91[.]205:8081 | PowerShell reverse shell, seen on a domain controller | [H] |
 | 38.102.85[.]181 | Invoke-ConPtyShell host | [H] |
 | 45.39.198[.]18, c05.45-39-198-18.sslip[.]io | Source and command and control for `install.ps1` | [H] |
@@ -365,6 +365,7 @@ Newest entry first. Times in UTC.
 
 | Date and time | Change |
 |---|---|
+| 2026-12-10 20:25 | Confirmed script download host 45.86.68[.]64 with a further source [BP] |
 | 2026-12-10 18:24 | Added Akamai configuration control (target framework 4.6.2 or higher) to the rules table [AK] |
 | 2026-12-10 17:50 | Added Huntress update 5 counts, FE exploit sources and chunked upload, SYM stager hosts, hashes and host artefacts, BD nvm.exe hash and stager ports, TD loader hash, P source addresses, KB list, and rules from Akamai, Corelight, Qualys, Previdian [H], [FE], [SYM], [BD], [TD], [P], [BP], [Q], [AK] |
 | 2026-12-10 17:39 | Added section 9.1 with published detection and mitigation rules [BD], [H], [TD], [TS]; documented the automated source check |
