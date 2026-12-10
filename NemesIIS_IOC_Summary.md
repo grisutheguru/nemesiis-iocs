@@ -4,7 +4,7 @@
 |---|---|
 | Author | Christoph Gruber |
 | First published | 10 December 2026 |
-| Last updated | 10 December 2026, 16:59 UTC |
+| Last updated | 10 December 2026, 17:39 UTC |
 | Status | Living document, consolidated from public vendor reporting and reviewed hourly by an automated task; see the change log in section 12 |
 | Classification | TLP:CLEAR (all content derived from public sources) |
 | Licence | Apache License 2.0 |
@@ -291,6 +291,19 @@ For IIS2Bleed, not for NemesIIS, Symantec relays a log pattern from the research
 5. **Check the compatibility switches** in section 5.3; enabled values warrant investigation [TS].
 6. **Do not rely on IP blocking.** Use the network indicators for retrospective searches in firewall and proxy logs.
 
+### 9.1 Published detection and mitigation rules
+
+Rules, signatures, queries and controls that vendors have published against this vulnerability. This document names them and points to the source in section 10; it does not reproduce rule content. Take the current version from the source.
+
+| Rule or control | Type | What it covers | Source |
+|---|---|---|---|
+| Microsoft WAF custom rules for Azure Front Door and Application Gateway | WAF | Request filtering for the exploit path; interim control, not a substitute for patching | [BD] |
+| GravityZone Live Search queries | EDR hunt | Finding unpatched IIS servers and sites with legacy path handling | [BD] |
+| Huntress detection rules linked from the post | Detection rules | Request, compilation and process stages of the exploit chain | [H] |
+| KQL hunting queries for Microsoft Sentinel and Defender for Endpoint | SIEM and EDR hunt | Exploit requests, command execution under IIS and traffic to published addresses | [TD] |
+| WAF protections for the filename-breakout syntax, with pointers to Microsoft and Corelight guidance | WAF and network detection | Interim control while patching is delayed | [TS] |
+| Review of the three compatibility switches listed in section 5.3 | Configuration control | Overrides that re-open the flaw if enabled | [TS] |
+
 ## 10. Sources
 
 | Key | Source | URL |
@@ -316,7 +329,7 @@ Referenced but not reviewed directly for this document: the Searchlight Cyber wr
 - Sophos indicators are included only as relayed by Field Effect.
 - The `c2py` implant and the hosts of the NemesIIS-End campaign rest on Symantec alone; no second source confirmed them when they were added.
 - Event IDs are not given by the sources, with one exception: Huntress describes a 4663 event showing `w3wp.exe` reading the dormant WinSxS carrier as evidence that a request reached a relevant part of the chain.
-- Updates after the initial version are produced by an automated task that reviews public reporting. Verify indicators against the original sources before acting on them.
+- Updates after the initial version are produced by an automated task. Hashes, IP addresses and defanged host names that it adds are checked literally against the fetched page of a cited source before publication; file names, commands and context are not machine-verified. Verify indicators against the original sources before acting on them.
 
 ## 12. Change Log
 
@@ -324,6 +337,7 @@ Newest entry first. Times in UTC.
 
 | Date and time | Change |
 |---|---|
+| 2026-12-10 17:39 | Added section 9.1 with published detection and mitigation rules [BD], [H], [TD], [TS]; documented the automated source check |
 | 2026-12-10 16:59 | Added Symantec indicators for the NemesIIS-End and NemesIIS-VBS activity (c2py implant, loaders, hosts, three hashes, scanning sources) and the Mallox SHA-256 from the Bitdefender file; attributions checked against the sources [SYM], [BD], [FE], [H] |
 | 2026-12-10 16:41 | Added Huntress update 4 indicators (14 hashes, hosting addresses, files, persistence, victim count) and further Bitdefender hosts and file names; confirmed existing hosts [H], [BD] |
 | 2026-12-10 16:22 | Document renamed to a stable file name, licence added, change log introduced |
