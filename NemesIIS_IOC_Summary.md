@@ -4,7 +4,7 @@
 |---|---|
 | Author | Christoph Gruber |
 | First published | 10 December 2026 |
-| Last updated | 10 December 2026, 20:25 UTC |
+| Last updated | 10 December 2026, 22:24 UTC |
 | Status | Living document, consolidated from public vendor reporting and reviewed hourly by an automated task; see the change log in section 12 |
 | Classification | TLP:CLEAR (all content derived from public sources) |
 | Licence | Apache License 2.0 |
@@ -34,6 +34,8 @@ All network indicators in this document are defanged. Source keys in square brac
 | 9 December, 21:00 UTC | Huntress counts more than 1,579 affected servers in about 1,437 organisations | [H] |
 | 10 December, 14:34 UTC | Huntress counts about 3,004 affected servers in about 2,724 organisations and reports keyed web shells and fileless loaders | [H] |
 | 10 December, 17:00 UTC | Huntress counts about 3,157 affected servers in about 2,863 organisations, including a wave of about 100 newly compromised hosts between 15:40 and 15:50 UTC | [H] |
+| 10 December, 21:16 UTC | Huntress counts about 3,247 affected servers in about 2,945 organisations | [H] |
+| 10 to 11 December | Microsoft lists the flaw as exploited; CISA marks it as used in ransomware campaigns | [TD] |
 
 ## 3. How to Read the Indicators
 
@@ -117,6 +119,7 @@ IIS logs spaces as `+`. Preserve the raw request next to any decoded form, and i
 | `c2py_install\phantom.ps1` running `install_en.ps1 -SkipDownload -SevenZip 7z.exe` | Installer of the `c2py` Python implant | [SYM] |
 | `cmd /c set /a <number>+<number> > C:\Windows\Temp\o_<random>.txt`, followed by `dir C:\inetpub\wwwroot` and a `reg query` of the AutoGenKeys key with `/s` | Execution check and machine key collection before a stager download from 149.104.111[.]71 | [SYM] |
 | PowerShell output with verification markers prefixed `ARTEX-AVK-` | Deployment script of the suspected AV killer and FleetAgent V8; Blackpoint sees a preliminary link to ARTEX tooling | [BP] |
+| Output labelled `ARTEX-P5-`; command lines containing `MARKEROK` after a connectivity check; `echo M` plus ten digits and `k` | Further markers of the mass campaign and its stagers | [BD] |
 
 ### 5.2 Files and paths
 
@@ -138,6 +141,7 @@ IIS logs spaces as `+`. Preserve the raw request next to any decoded form, and i
 | `iis2.exe` / `FinalNimAgent.exe` | Renamed Nim-based agent | [AW], [FE] |
 | `C:\Windows\Temp\svc.exe`, `C:\Windows\Temp\p.ps1`, `install.ps1`, `C:\Users\Public\AGHelper_x64.exe` | Further payloads and loaders | [FE], [H] |
 | `C:\ProgramData\winsvc.exe`, `%APPDATA%\Microsoft\EdgeUpdate\winsvc.exe`, `v8agent.exe` | FleetAgent V8 deployment | [FE], [BP] |
+| `C:\ProgramData\WinHost\winhost.exe` | Executable saved by a stager under `w3wp.exe` | [BD] |
 | `zoom.exe` with `WINMM.dll` in a `W<random number>` folder under the temp directory; `config_oegzvp.tmp` | DLL sideloading chain | [FE], [BP] |
 | `svchost.` + 5 random characters in `C:\Windows\System32` | Mallox ransomware executable | [BD] |
 | `C:\inetpub\wwwroot\r399db.txt` | Staged SQL and application discovery output | [AW] |
@@ -365,6 +369,7 @@ Newest entry first. Times in UTC.
 
 | Date and time | Change |
 |---|---|
+| 2026-12-10 22:24 | Added Huntress update 6 victim count, CISA ransomware flag and Microsoft exploited status, plus Bitdefender winhost.exe path and MARKEROK and ARTEX-P5- markers [H], [TD], [BD] |
 | 2026-12-10 20:25 | Confirmed script download host 45.86.68[.]64 with a further source [BP] |
 | 2026-12-10 18:24 | Added Akamai configuration control (target framework 4.6.2 or higher) to the rules table [AK] |
 | 2026-12-10 17:50 | Added Huntress update 5 counts, FE exploit sources and chunked upload, SYM stager hosts, hashes and host artefacts, BD nvm.exe hash and stager ports, TD loader hash, P source addresses, KB list, and rules from Akamai, Corelight, Qualys, Previdian [H], [FE], [SYM], [BD], [TD], [P], [BP], [Q], [AK] |
