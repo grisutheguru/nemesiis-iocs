@@ -3,9 +3,11 @@
 | | |
 |---|---|
 | Author | Christoph Gruber |
-| Date | 10 December 2026 |
-| Status | Consolidated from public vendor reporting, as of 10 December 2026, 16:00 UTC |
+| First published | 10 December 2026 |
+| Last updated | 10 December 2026, 16:00 UTC |
+| Status | Living document, consolidated from public vendor reporting and reviewed hourly by an automated task; see the change log in section 12 |
 | Classification | TLP:CLEAR (all content derived from public sources) |
+| Licence | Apache License 2.0 |
 
 ## 1. Summary
 
@@ -255,3 +257,13 @@ Referenced but not reviewed directly for this document: the Searchlight Cyber wr
 - Vendor posts are being updated several times a day. Sources written on 8 and 9 December that state "no indicators" or "not exploited" are superseded.
 - Sophos indicators are included only as relayed by Field Effect.
 - Event IDs are not given by the sources, with one exception: Huntress describes a 4663 event showing `w3wp.exe` reading the dormant WinSxS carrier as evidence that a request reached a relevant part of the chain.
+- Updates after the initial version are produced by an automated task that reviews public reporting. Verify indicators against the original sources before acting on them.
+
+## 12. Change Log
+
+Newest entry first. Times in UTC.
+
+| Date and time | Change |
+|---|---|
+| 2026-12-10 16:22 | Document renamed to a stable file name, licence added, change log introduced |
+| 2026-12-10 16:00 | Initial version |
