@@ -4,7 +4,7 @@
 |---|---|
 | Author | Christoph Gruber |
 | First published | 10 December 2026 |
-| Last updated | 10 December 2026, 17:50 UTC |
+| Last updated | 10 December 2026, 18:24 UTC |
 | Status | Living document, consolidated from public vendor reporting and reviewed hourly by an automated task; see the change log in section 12 |
 | Classification | TLP:CLEAR (all content derived from public sources) |
 | Licence | Apache License 2.0 |
@@ -329,6 +329,7 @@ Rules, signatures, queries and controls that vendors have published against this
 | Corelight open-source Zeek and Suricata detections | Network detection | Combinations of exploit request features, including variants without the full stock chain; needs cleartext or decrypted HTTP | [AW], [TS], [P] |
 | Qualys VMDR QID 92532 (Microsoft .NET Framework Update for December 2026) | Vulnerability check | Missing December .NET Framework update, via Cloud Agent or authenticated scan | [Q] |
 | Previdian virtual patches for Cloudflare, AWS WAF and ModSecurity | WAF | Temporary compensating control until the update is installed | [P] |
+| Application configuration review: .NET Framework applications explicitly targeting version 4.6.2 or higher | Configuration control | Disables legacy path handling where compatible; interim measure when patching is delayed | [AK] |
 
 ## 10. Sources
 
@@ -364,6 +365,7 @@ Newest entry first. Times in UTC.
 
 | Date and time | Change |
 |---|---|
+| 2026-12-10 18:24 | Added Akamai configuration control (target framework 4.6.2 or higher) to the rules table [AK] |
 | 2026-12-10 17:50 | Added Huntress update 5 counts, FE exploit sources and chunked upload, SYM stager hosts, hashes and host artefacts, BD nvm.exe hash and stager ports, TD loader hash, P source addresses, KB list, and rules from Akamai, Corelight, Qualys, Previdian [H], [FE], [SYM], [BD], [TD], [P], [BP], [Q], [AK] |
 | 2026-12-10 17:39 | Added section 9.1 with published detection and mitigation rules [BD], [H], [TD], [TS]; documented the automated source check |
 | 2026-12-10 16:59 | Added Symantec indicators for the NemesIIS-End and NemesIIS-VBS activity (c2py implant, loaders, hosts, three hashes, scanning sources) and the Mallox SHA-256 from the Bitdefender file; attributions checked against the sources [SYM], [BD], [FE], [H] |
