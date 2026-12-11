@@ -4,7 +4,7 @@
 |---|---|
 | Author | Christoph Gruber |
 | First published | 10 December 2026 |
-| Last updated | 11 December 2026, 05:24 UTC |
+| Last updated | 11 December 2026, 06:24 UTC |
 | Status | Living document, consolidated from public vendor reporting and reviewed hourly by an automated task; see the change log in section 12 |
 | Classification | TLP:CLEAR (all content derived from public sources) |
 | Licence | Apache License 2.0 |
@@ -344,7 +344,7 @@ Rules, signatures, queries and controls that vendors have published against this
 
 | Rule or control | Type | What it covers | Source |
 |---|---|---|---|
-| Microsoft Azure WAF custom rules named `CVE2026142748` for Azure Front Door, Application Gateway and Application Gateway for Containers | WAF | Request filtering for the exploit path; interim control, not a substitute for patching | [BD], [AW], [TD] |
+| Microsoft Azure WAF custom rules named `CVE2026142748` for Azure Front Door, Application Gateway and Application Gateway for Containers | WAF | Request filtering for the exploit path; interim control, not a substitute for patching | [BD], [AW], [TD], [R7] |
 | GravityZone Live Search queries | EDR hunt | Finding unpatched IIS servers and sites with legacy path handling | [BD] |
 | Huntress detection rules linked from the post | Detection rules | Request, compilation and process stages of the exploit chain | [H] |
 | KQL hunting queries for Microsoft Sentinel and Defender for Endpoint, plus a read-only PowerShell triage script | SIEM and EDR hunt | Exploit requests, command execution under IIS, traffic to published addresses, machine key reuse after patching and persistence | [TD] |
@@ -371,6 +371,7 @@ Rules, signatures, queries and controls that vendors have published against this
 | Sophos behavioural detections Access_1b, Access_3b, C2_41d, Exec_30a, Prevent_2a and XDR rule PERSIST-WEBSHELL-W3WP-SUSP-CHILD-1 | EDR | Post-exploitation behaviour and suspicious `w3wp.exe` child processes | [SO] |
 | Sophos payload detections, for example Troj/FleetAg-A, Troj/NimAgnt-A, Troj/WebShel-VU, Troj/WebShel-VV, ATK/GPotato-A | Endpoint detection | Payloads seen after exploitation; full list in the source | [SO] |
 | Rapid7 InsightIDR and MDR detections: Webshell - Discovery and User Enumeration; Webshell - Commands Launched by Webserver; Webshell - IIS Spawns CMD For Reconnaissance | SIEM and MDR | Web shell style command execution under the IIS worker process | [R7] |
+| Rapid7 Intelligence Hub Suricata and Sigma detection rules for CVE-2026-142748 | Network detection and Sigma | Rules for Intelligence Hub customers; names not given in the post | [R7] |
 
 ## 10. Sources
 
@@ -408,6 +409,7 @@ Newest entry first. Times in UTC.
 
 | Date and time | Change |
 |---|---|
+| 2026-12-11 06:24 | Added Rapid7 Intelligence Hub Suricata and Sigma rules to the rules table and confirmed the Azure WAF rules and the Cobalt Strike stager address with [R7] |
 | 2026-12-11 05:24 | Added Sophos [SO] and Rapid7 [R7] as sources: Taegis, Sophos and InsightIDR detections, new output markers and file pattern; confirmed loader hash and Cobalt Strike host with [R7] |
 | 2026-12-11 04:24 | Added Qualys TruConfirm exploitability validation and InstaScan inventory matching to the rules table [Q] |
 | 2026-12-11 03:01 | Deep review: added Huntress counts, TD scale figures, request, process, file and persistence patterns, CVE-2026-105519 note, Sigma, YARA, Qualys, Symantec, Bitdefender and config rules; corrected WAF rule name and event ID limitation [H], [AW], [FE], [BD], [SYM], [TD], [Q] |
