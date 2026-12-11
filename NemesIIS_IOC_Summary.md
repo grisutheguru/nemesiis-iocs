@@ -4,7 +4,7 @@
 |---|---|
 | Author | Christoph Gruber |
 | First published | 10 December 2026 |
-| Last updated | 11 December 2026, 03:01 UTC |
+| Last updated | 11 December 2026, 04:24 UTC |
 | Status | Living document, consolidated from public vendor reporting and reviewed hourly by an automated task; see the change log in section 12 |
 | Classification | TLP:CLEAR (all content derived from public sources) |
 | Licence | Apache License 2.0 |
@@ -359,6 +359,7 @@ Rules, signatures, queries and controls that vendors have published against this
 | Cloudflare WAF rules (name not given in the source) | WAF | Known exploitation patterns; temporary cover only | [H] |
 | Qualys TotalAppSec QID 533834 | Vulnerability check | Web application layer detection of the flaw | [Q] |
 | Qualys QID 736624 | Vulnerability check | Further Qualys check for the flaw; product not stated, announced for end of day 9 December | [Q] |
+| Qualys TruConfirm validation and InstaScan matching | Vulnerability check | TruConfirm tests exploitability with a non-destructive payload; InstaScan matches the advisory against Cloud Agent inventory of IIS hosts with affected .NET Framework versions | [Q] |
 | Symantec SONAR behavioural signatures (two; names in the Symantec Protection Bulletin) | EDR | Suspicious file writes linked to web shells after exploitation | [SYM] |
 | Symantec Attack Chain Mitigation signatures (12) for SEP and CBX | EDR | `w3wp.exe` launching shells, PowerShell, script hosts, download tools and scheduled task creation | [SYM] |
 | Symantec Data Center Security Windows IIS and Web Server hardening policies | Configuration control | Kernel-level process controls that break the exploitation chain | [SYM] |
@@ -399,6 +400,7 @@ Newest entry first. Times in UTC.
 
 | Date and time | Change |
 |---|---|
+| 2026-12-11 04:24 | Added Qualys TruConfirm exploitability validation and InstaScan inventory matching to the rules table [Q] |
 | 2026-12-11 03:01 | Deep review: added Huntress counts, TD scale figures, request, process, file and persistence patterns, CVE-2026-105519 note, Sigma, YARA, Qualys, Symantec, Bitdefender and config rules; corrected WAF rule name and event ID limitation [H], [AW], [FE], [BD], [SYM], [TD], [Q] |
 | 2026-12-11 00:25 | Added four stager and download hosts and the file.exe shellcode loader SHA-256 from the Bitdefender IOC file [BD] |
 | 2026-12-10 22:24 | Added Huntress update 6 victim count, CISA ransomware flag and Microsoft exploited status, plus Bitdefender winhost.exe path and MARKEROK and ARTEX-P5- markers [H], [TD], [BD] |
