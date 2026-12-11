@@ -4,7 +4,7 @@
 |---|---|
 | Author | Christoph Gruber |
 | First published | 10 December 2026 |
-| Last updated | 11 December 2026, 04:24 UTC |
+| Last updated | 11 December 2026, 05:24 UTC |
 | Status | Living document, consolidated from public vendor reporting and reviewed hourly by an automated task; see the change log in section 12 |
 | Classification | TLP:CLEAR (all content derived from public sources) |
 | Licence | Apache License 2.0 |
@@ -89,6 +89,7 @@ IIS logs spaces as `+`. Preserve the raw request next to any decoded form, and i
 | `NEMESIIS-CMD-BEGIN`, `NEMESIIS-CMD-END`, `__NEMESIIS_DONE__` | Output markers | [FE], [BD] |
 | `NEMESIIS` + identifier + two-digit index, for example `NEMESIIShosak00` to `03` or `NEMESIISr1vuo00` | Delimiters in the machine key collection command | [BP], [AW], [FE] |
 | `NEMESIISvbs` | Output marker of a web shell variant, seen alongside `NEMESIIS-END` | [SYM] |
+| `NEMESIISEND9F3A`, `nemesiis-end` appended to downloaded output; `NEMESIIStzfn900` to `03` | Further output markers in download and enumeration commands | [SO], [R7] |
 | `ENDNMSS`; `NMT` plus digits and hyphens | Output delimiters of variant F | [FE] |
 | User agents `nemesiis-cve-2026-142748-poc`, `Nemesiis-Auditor/1.0`, `Mozilla/5.0 (NemesIIS)` | Tooling fingerprints; trivially spoofable | [P], [TS] |
 | User agent `Mozilla/5.0 (compatible; exposure-check)` with requests for `WebResource.axd`, `trace.axd` | Reconnaissance scanner, no injection | [TS] |
@@ -140,6 +141,7 @@ IIS logs spaces as `+`. Preserve the raw request next to any decoded form, and i
 | Files named `o` and `e` in the application pool identity's temp directory | Captured stdout and stderr; weak on its own | [FE], [TS] |
 | `C:\Windows\Temp\KB<digits>.tmp` | Output of `whoami` | [H] |
 | `nmx_<8 hex>.txt`, `o.txt`, `n1407d89c.txt`, files starting with `hdbnljaf` in `C:\Windows\Temp` | Output files | [FE], [AW] |
+| `nem_<8 hex>.txt` | Output file pattern alongside `nmx_<8 hex>.txt` | [SO] |
 | `zz_probe.txt`, written and deleted under `C:\inetpub\wwwroot` or, on Windows Server Essentials, `C:\Program Files\Windows Server\Bin\WebApps\Site` | Writable-directory probe | [FE], [SYM] |
 | `C:\inetpub\wwwroot\ant.aspx` | AntSword-compatible web shell | [AW] |
 | `C:\inetpub\wwwroot\w<8 hex>.aspx`, `resp1a2b3.aspx`, `nms_k7p.aspx` | Web shell write targets | [FE], [AW] |
@@ -299,7 +301,7 @@ Additional addresses appear in a hunting query aggregated by ThreatDefence [TD].
 | `ec17d94799abc46b219f2cbcc46652857d2c5fb95b1434992398752385afdd37` | `run_support.ps1` | Script of the `c2py` Python implant | [SYM] |
 | `0c1abd84493b0f6b8599c643fdfa448c3f48b50035f2df16e09f4d1f803e39b7` | `svchost.` + 5 random characters in `C:\Windows\System32` | Mallox ransomware sample, 698,880 bytes, run as SYSTEM | [BD] |
 | `56813d5b3e613d332cb471b1a777c111a87cb16bfa568a23b639f7bc16b17666` | `nvm.exe` in `C:\Users\Public` | Dropper downloaded as `band.png` from 212.83.162[.]37; 5,475,328 bytes | [BD] |
-| `49802358d111c1e28a9919f50cc3e42f146381ec27bf3135c32035866ff3f377` | PowerShell loader | Loader that injects the Cobalt Strike beacon | [TD] |
+| `49802358d111c1e28a9919f50cc3e42f146381ec27bf3135c32035866ff3f377` | PowerShell loader | Loader that injects the Cobalt Strike beacon | [TD], [R7] |
 | `1d40ff787d0c23b70fd2f2c16c1d863b0579a549ef3a02661d1022db64a6155c` | `b.ps1` (renamed `x.ps1`) | PowerShell stager from 149.104.83[.]63 | [SYM] |
 | `eae2c9fb5158fcf58135f32912c6d53cae8ddf8c7022593463630b21a9f82cfe` | Not named | Listed as suspicious file in the `x.ps1` stager activity | [SYM] |
 | `23b12f9cd7a3250d26bd329e4e3691028abf51f9061d9e6e9fc2cda1c7f73432` | Not named | Listed as suspicious file in the `x.ps1` stager activity | [SYM] |
@@ -365,6 +367,10 @@ Rules, signatures, queries and controls that vendors have published against this
 | Symantec Data Center Security Windows IIS and Web Server hardening policies | Configuration control | Kernel-level process controls that break the exploitation chain | [SYM] |
 | Bitdefender Advanced Threat Control (ATC) | EDR | Behaviour-based blocking of post-exploitation activity; does not stop the request | [BD] |
 | Setting `System.IO.UseLegacyPathHandling` to false (VulnCheck suggestion) | Configuration control | Disables legacy path handling; test first, older applications may depend on it | [AW] |
+| Sophos Taegis countermeasures, for example IIS Web Server Spawning Command-Line Interface - Possible Malicious Activity 2; Possible Web Shell on IIS Server; Web Shell Executing PowerShell on IIS; IIS Web Server Runs Whoami | EDR and MDR | `w3wp.exe` child processes, web shell activity and reconnaissance commands; further names listed in the source | [SO] |
+| Sophos behavioural detections Access_1b, Access_3b, C2_41d, Exec_30a, Prevent_2a and XDR rule PERSIST-WEBSHELL-W3WP-SUSP-CHILD-1 | EDR | Post-exploitation behaviour and suspicious `w3wp.exe` child processes | [SO] |
+| Sophos payload detections, for example Troj/FleetAg-A, Troj/NimAgnt-A, Troj/WebShel-VU, Troj/WebShel-VV, ATK/GPotato-A | Endpoint detection | Payloads seen after exploitation; full list in the source | [SO] |
+| Rapid7 InsightIDR and MDR detections: Webshell - Discovery and User Enumeration; Webshell - Commands Launched by Webserver; Webshell - IIS Spawns CMD For Reconnaissance | SIEM and MDR | Web shell style command execution under the IIS worker process | [R7] |
 
 ## 10. Sources
 
@@ -381,6 +387,8 @@ Rules, signatures, queries and controls that vendors have published against this
 | [TD] | ThreatDefence, "NemesIIS CVE-2026-142748: IIS RCE Patching and Hunting" | https://threatdefence.com/article/nemesiis-cve-2026-142748-iis-aspnet-rce-patching-hunting |
 | [SYM] | Symantec, "NemesIIS and IIS2Bleed: Critical Microsoft IIS Flaws Put Web Servers at Risk" | https://www.security.com/threat-intelligence/nemesiis-iis2bleed-iis-vulnerabilities |
 | [AK] | Akamai Security Research, "CVE-2026-142748: Unauthenticated RCE (NemesIIS)" | https://www.akamai.com/blog/security-research/cve-2026-142748-unauthenticated-rce-nemesiis |
+| [SO] | Sophos, "NemesIIS exploitation targets ASP.NET machine keys" | https://sophos.com/en-us/blog/nemesiis-exploitation-targets-asp-net-machine-keys |
+| [R7] | Rapid7, "NemesIIS (CVE-2026-142748): Critical Unauthenticated Remote Code Execution in Microsoft .NET Framework" | https://rapid7.com/blog/post/etr-nemesiis-cve-2026-142748-critical-unauthenticated-remote-code-execution-in-microsoft-net-framework |
 
 Referenced but not reviewed directly for this document: the Searchlight Cyber write-up (https://www.slcyber.io/research/nemesiis-writeup) and a repository of lab-observed indicators (https://github.com/soufianetahiri/iis2bleed-nemesiis-iocs).
 
@@ -400,6 +408,7 @@ Newest entry first. Times in UTC.
 
 | Date and time | Change |
 |---|---|
+| 2026-12-11 05:24 | Added Sophos [SO] and Rapid7 [R7] as sources: Taegis, Sophos and InsightIDR detections, new output markers and file pattern; confirmed loader hash and Cobalt Strike host with [R7] |
 | 2026-12-11 04:24 | Added Qualys TruConfirm exploitability validation and InstaScan inventory matching to the rules table [Q] |
 | 2026-12-11 03:01 | Deep review: added Huntress counts, TD scale figures, request, process, file and persistence patterns, CVE-2026-105519 note, Sigma, YARA, Qualys, Symantec, Bitdefender and config rules; corrected WAF rule name and event ID limitation [H], [AW], [FE], [BD], [SYM], [TD], [Q] |
 | 2026-12-11 00:25 | Added four stager and download hosts and the file.exe shellcode loader SHA-256 from the Bitdefender IOC file [BD] |
