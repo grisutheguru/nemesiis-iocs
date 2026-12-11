@@ -4,7 +4,7 @@
 |---|---|
 | Author | Christoph Gruber |
 | First published | 10 December 2026 |
-| Last updated | 10 December 2026, 22:24 UTC |
+| Last updated | 11 December 2026, 00:25 UTC |
 | Status | Living document, consolidated from public vendor reporting and reviewed hourly by an automated task; see the change log in section 12 |
 | Classification | TLP:CLEAR (all content derived from public sources) |
 | Licence | Apache License 2.0 |
@@ -216,6 +216,10 @@ IIS logs spaces as `+`. Preserve the raw request next to any decoded form, and i
 | 107.189.10[.]95 | Listed as secondary IP in the activity using the 149.104.111[.]71 stager; role not further described | [SYM] |
 | 149.104.83[.]63 (`/x.ps1`, `/i.ps1`) | Host of the `x.ps1` stager and the `i.ps1` implant installer | [SYM] |
 | 192.236.152[.]52, 188.253.112[.]109, 47.103.211[.]180, 69.48.229[.]121, 69.8.136[.]156, 92.118.204[.]235, 146.0.236[.]50, 43.167.217[.]64, 146.70.14[.]25 | Source addresses of activity seen by Previdian on 9 December; the same list includes 23.95.230[.]28 from section 6.3 | [P] |
+| 130.94.109[.]54 | Stager host serving `x.ps1`, saved as `C:\Windows\Temp\b.dat` (seen 10 December) | [BD] |
+| 154.66.106[.]155:8080 | Download host for `msedge.exe`, saved as `C:\Windows\Temp\svchost.exe` | [BD] |
+| 130.12.182[.]25:8080 | Download host for `winhost.exe` | [BD] |
+| 104.223.123[.]137:30004 (`/file.exe`) | Download host for a shellcode loader pulled with curl by the IIS worker process after a connectivity test | [BD] |
 
 ### 6.2 Abused legitimate services
 
@@ -287,6 +291,7 @@ Additional addresses appear in a hunting query aggregated by ThreatDefence [TD].
 | `eae2c9fb5158fcf58135f32912c6d53cae8ddf8c7022593463630b21a9f82cfe` | Not named | Listed as suspicious file in the `x.ps1` stager activity | [SYM] |
 | `23b12f9cd7a3250d26bd329e4e3691028abf51f9061d9e6e9fc2cda1c7f73432` | Not named | Listed as suspicious file in the `x.ps1` stager activity | [SYM] |
 | `dffb8d9dabf39a4c7acde03b7874cd697293aaa0526be7363fe3c68e1e72b764` | Not named | Listed as suspicious file in the `x.ps1` stager activity | [SYM] |
+| `bfb26c32a47b6ddd438b9073067353a3b7dc8083402e7cb5b2330ff89fde023d` | `file.exe` | Shellcode loader downloaded from 104.223.123[.]137 | [BD] |
 
 Further TDGate artefacts: cache file `.dsync_rs.cache`, markers `__TD_DRIVES__`, `@@TDHOST@@`, `@@TDBOOT@@`, protocol identifier `td-enc-v1`, internal hostnames `td-gate.local` and `td-tun.local` [BP].
 
@@ -369,6 +374,7 @@ Newest entry first. Times in UTC.
 
 | Date and time | Change |
 |---|---|
+| 2026-12-11 00:25 | Added four stager and download hosts and the file.exe shellcode loader SHA-256 from the Bitdefender IOC file [BD] |
 | 2026-12-10 22:24 | Added Huntress update 6 victim count, CISA ransomware flag and Microsoft exploited status, plus Bitdefender winhost.exe path and MARKEROK and ARTEX-P5- markers [H], [TD], [BD] |
 | 2026-12-10 20:25 | Confirmed script download host 45.86.68[.]64 with a further source [BP] |
 | 2026-12-10 18:24 | Added Akamai configuration control (target framework 4.6.2 or higher) to the rules table [AK] |
