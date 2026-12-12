@@ -4,7 +4,7 @@
 |---|---|
 | Author | Christoph Gruber |
 | First published | 10 December 2026 |
-| Last updated | 12 December 2026, 00:25 UTC |
+| Last updated | 12 December 2026, 01:25 UTC |
 | Status | Living document, consolidated from public vendor reporting and reviewed hourly by an automated task; see the change log in section 12 |
 | Classification | TLP:CLEAR (all content derived from public sources) |
 | Licence | Apache License 2.0 |
@@ -41,6 +41,7 @@ All network indicators in this document are defanged. Source keys in square brac
 | 10 December, 14:34 UTC | Huntress counts about 3,004 affected servers in about 2,724 organisations and reports keyed web shells and fileless loaders | [H] |
 | 10 December, 17:00 UTC | Huntress counts about 3,157 affected servers in about 2,863 organisations, including a wave of about 100 newly compromised hosts between 15:40 and 15:50 UTC | [H] |
 | 10 December, 21:16 UTC | Huntress counts about 3,247 affected servers in about 2,945 organisations | [H] |
+| 11 December, 22:31 UTC | Huntress counts at least 3,374 affected servers in about 3,051 organisations; new compromises peaked at about 145 servers per hour on the evening of 9 December and had fallen to about three per hour by the afternoon of 11 December; re-exploitation of unpatched or uncleaned servers, including Server 2012 R2, is observed | [H] |
 | 10 December, scan data | ThreatDefence reports more than 2,300 source addresses and more than 625,000 exploit attempts in the first 30 hours, and more than 530,000 ASP.NET services still on an unpatched build | [TD] |
 | 9 to 10 December, honeypot data | Previdian records 10,839 exploitation attempts from 738 source addresses; these do not establish successful execution | [P] |
 | 10 to 11 December | Microsoft lists the flaw as exploited; CISA marks it as used in ransomware campaigns | [TD] |
@@ -102,6 +103,7 @@ IIS logs spaces as `+`. Preserve the raw request next to any decoded form, and i
 | User agent `Mozilla/5.0 (compatible; exposure-check)` with requests for `WebResource.axd`, `trace.axd` | Reconnaissance scanner, no injection | [TS] |
 | Request header `X-Correlation-ID` on POST requests; response header `X-Cache` with `MISS`, `BYPASS` or `HIT` on a fake IIS 404 page | Key check and decoy behaviour of the `default_jsbg.ashx` web shell | [FE] |
 | Section labels `~~D~~`, `~~DNS~~`, `~~W~~`, `~~DA~~`, `~~U~~`, `~~C~~`, `~~END~~`; also `@@` markers ending in `:B@@` or `:E@@` | Output labels in command lines of the Active Directory discovery variant; not seen in normal administration | [FE] |
+| `NEMESIIS_OK`, `RDP_READY`, `RDP_FAIL`, `MARKEROK`, `HG<8 hex characters>` | Output and command markers around the `svc32` RDP backdoor installation and egress checks; hunting indicators only | [BD] |
 
 ## 5. Host Indicators
 
@@ -195,6 +197,8 @@ IIS logs spaces as `+`. Preserve the raw request next to any decoded form, and i
 | `Microsoft\EdgeUpdate\ewzio2zs\ths75esvc.exe` under `%APPDATA%` or `%LOCALAPPDATA%` | Intended persistent install path of FleetAgent V8 | [BP] |
 | `%TEMP%\nwt.exe`, fallbacks `C:\Windows\Temp\nwt.exe`, `C:\ProgramData\nwt.exe`, `%PUBLIC%\nwt.exe`; `.X19841f-u` in `%TEMP%` | TdAgent saved by the stage 1 loader from `/nw2.exe`; loader may add Defender exclusions and fall back to `certutil -urlcache` or WMI | [AW] |
 | `7d7f94ffc8.ps1`; files with extensions `.tmpab` and `.sorry` | Second-wave PowerShell payload and ransomware-modified files on one server | [AW] |
+| `C:\Windows\Temp\v.exe`, `C:\Windows\Temp\nemesiis.exe`, `C:\Windows\Temp\msedge_http.dll`, `C:\Windows\Temp\ml.ps1` | Files saved by PowerShell under the IIS worker from the payload hosts in section 6.1; `ml.ps1` is run with `-ep bypass` | [BD] |
+| `C:\Windows\Temp\Chrome-111.exe`, plus copies under random 10 to 13 character names in `C:\Windows\Temp` | Chrome-1 miner loader; it resolves a legitimate public Monero pool, so use that for hunting only | [BD] |
 
 ### 5.3 Persistence and accounts
 
@@ -212,6 +216,7 @@ IIS logs spaces as `+`. Preserve the raw request next to any decoded form, and i
 | Scheduled tasks `npp_<number>`, running as SYSTEM | Persistence of the Notepad++ sideloading backdoor | [FE] |
 | Scheduled tasks `WinNetCacheSvc` (every 10 minutes, runs the binary with `--bypass`) and `WinNetCacheSvcBoot` (at start-up); Run key `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\WinNetCacheSvc` | TdAgent persistence | [AW] |
 | Mutex `Global\TdAgentSingleInstance`; local listener on 127.0.0[.]1 port 18445 (pool bridge) or 19443 | TdAgent single-instance mutex and local listeners | [AW] |
+| Local accounts `svc32` and `system32`; firewall rule name `RDP-3389` | Hidden encoded PowerShell creates the administrator accounts (Administrators and Remote Desktop Users, password never expires) and adds an inbound TCP 3389 allow rule with `netsh`; hunting indicators only | [BD] |
 
 ## 6. Network Indicators
 
@@ -266,6 +271,10 @@ IIS logs spaces as `+`. Preserve the raw request next to any decoded form, and i
 | 167.172.148[.]209:80 (`/7d7f94ffc8.ps1`) | Second-wave payload server; PowerShell under the IIS pool fetched the script, followed by SYSTEM privileges, ransom notes and files renamed to `.tmpab` and `.sorry` | [AW] |
 | 130.94.37[.]220 | Payload delivery of a masqueraded `svchost.exe` associated with `/nw2.exe` | [AW] |
 | 172.64.80[.]1 | Shared Cloudflare address seen as resolution of the command and control domains; do not block on this association alone | [AW] |
+| 132.243.166[.]7 (`/VMware.exe`) | Payload host; PowerShell under the IIS worker saves the file as `v.exe` in the temp folder (seen 10 December) | [BD] |
+| 87.118.88[.]159:8000 (`/ssr/Chrome-1.exe`, `/ssr/lake`) | Payload host for the Chrome-1 miner loader, reached with obfuscated `certutil` (seen 11 December) | [BD] |
+| neme.excellentboy[.]xyz (`/nemesiis.exe`, `/msedge_http.dll`) | Payload host (seen 11 December) | [BD] |
+| exoticamart.oss-ap-southeast-1.aliyuncs[.]com (`/fiz8WmvaGt4RoQie.exe`, `/9AQXNxD9Cn1WMU9.bin`) | Attacker-created Alibaba Cloud OSS bucket serving payloads fetched by `ml.ps1`; do not block the provider domain | [BD] |
 
 ### 6.2 Abused legitimate services
 
@@ -345,6 +354,8 @@ Additional addresses appear in a hunting query aggregated by ThreatDefence [TD],
 | `405b5839743f27d94390017b9c049eb370338f44cf4dc170a717a2d7d5aaa306` | `xt.txt` | Minimal test beacon of the same loader family | [AW] |
 | `9546cd1caad69b97165ff260f7b779deb39a2834f73bf689e197c4a5b9a2ba85` | `.x19841f-u` | Dropped temporary file | [AW] |
 | `802d0178d4577b71094561bf590cb682c0fb4fcb8d5797e6ad4c2ade4f23edb9` | `1.ps1` | PowerShell script with embedded payload, from 45.86.68[.]64 | [AW] |
+| `1124fd548bb00538ffc65f1f4c90bbf61adee6f029abb3190b52a507576fb943` | `v.exe` | Executable downloaded as `VMware.exe` from 132.243.166[.]7 by PowerShell under the IIS worker | [BD] |
+| `d245e274640e14121fed06ae492cae09832a07cf156deb44690796f75e37ba08` | `Chrome-111.exe` | Chrome-1 miner loader from 87.118.88[.]159:8000 | [BD] |
 
 Further TDGate artefacts: cache file `.dsync_rs.cache`, markers `__TD_DRIVES__`, `@@TDHOST@@`, `@@TDBOOT@@`, protocol identifier `td-enc-v1`, internal hostnames `td-gate.local` and `td-tun.local` [BP].
 
@@ -461,6 +472,7 @@ Newest entry first. Times in UTC.
 
 | Date and time | Change |
 |---|---|
+| 2026-12-12 01:25 | Added Huntress update 7 victim count [H]; Bitdefender file: four payload hosts and domains, two SHA-256 values, file paths, svc32 and system32 backdoor accounts, RDP-3389 rule name and output markers [BD] |
 | 2026-12-12 00:25 | Added TdAgent nw2.exe and loader SHA-256 values, two payload hosts, a shared Cloudflare IP, nwt.exe paths, WinNetCacheSvc persistence and ransomware extensions [AW]; confirmed two hosts with [AW] |
 | 2026-12-11 23:56 | Added AD discovery commands, sh.aspx and ARTEX note [FE], FleetAgent persistence path [BP], SQL Server stager ports [BD], iis2bleed KBs [SYM]; restored ThreatLocker rules [TL], Elastic endpoint rules [EL]; new source VulnCheck with Snort/Suricata SIDs [VC] |
 | 2026-12-11 23:24 | Added Active Directory discovery command line and ~~D~~ to ~~END~~ output section labels from Field Effect update 9 [FE] |
